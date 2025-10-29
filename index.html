@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIZO AURA — Analizzatore Sociale</title>
+<style>
+/* 🌌 --- SFONDO ANIMATO E STILE GENERALE --- */
+@keyframes gradientMove {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  background: linear-gradient(-45deg, #001, #003, #005, #002);
+  background-size: 300% 300%;
+  animation: gradientMove 12s ease infinite;
+  color: #00ffaa;
+  font-family: "Orbitron", "Trebuchet MS", sans-serif;
+  text-align: center;
+  padding: 40px 20px;
+}
+
+/* 🔠 --- TITOLI --- */
+h1 {
+  font-size: 3.2em;
+  text-shadow: 0 0 25px #00ffaa, 0 0 60px #00ddaa;
+  margin-bottom: 10px;
+  letter-spacing: 2px;
+}
+.subtitle {
+  font-size: 1.1em;
+  color: #00ccaa;
+  margin-bottom: 40px;
+}
+
+/* ✍️ --- INPUT --- */
+.input-area {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+input[type="text"] {
+  width: 60%;
+  padding: 14px;
+  border-radius: 10px;
+  border: 2px solid #00ffaa;
+  background: rgba(0, 0, 0, 0.7);
+  color: #00ffaa;
+  font-size: 1.2em;
+  outline: none;
+  transition: 0.3s;
+}
+input:focus {
+  box-shadow: 0 0 20px #00ffaa66;
+  border-color: #00ffcc;
+}
+button {
+  padding: 14px 24px;
+  border-radius: 10px;
+  border: none;
+  background: #00ffaa;
+  color: #000;
+  font-size: 1.1em;
+  cursor: pointer;
+  transition: 0.2s;
+}
+button:hover {
+  transform: scale(1.05);
+  background: #00ffcc;
+}
+
+/* 🌈 --- RISULTATO --- */
+.aura-result {
+  margin-top: 25px;
+  padding: 20px;
+  font-size: 1.6em;
+  border-radius: 12px;
+  display: inline-block;
+  min-width: 280px;
+  transition: 0.3s;
+}
+.positive {
+  background-color: rgba(0,255,150,0.15);
+  border: 2px solid #00ff88;
+  color: #00ff88;
+  box-shadow: 0 0 20px #00ff8833;
+}
+.negative {
+  background-color: rgba(255,0,0,0.15);
+  border: 2px solid #ff4444;
+  color: #ff6666;
+  box-shadow: 0 0 20px #ff000033;
+}
+
+/* 🧮 --- AURA TOTALE --- */
+.total-aura-box {
+  margin-top: 40px;
+  padding: 25px;
+  border: 2px solid #00ffaa55;
+  background: rgba(0, 30, 20, 0.4);
+  border-radius: 15px;
+  display: inline-block;
+}
+.total-aura-title {
+  font-size: 1.3em;
+  margin-bottom: 5px;
+}
+.total-aura-value {
+  font-size: 2em;
+  font-weight: bold;
+  text-shadow: 0 0 15px #00ffaa;
+}
+
+/* 🧾 --- STORIA EVENTI --- */
+.history {
+  margin-top: 40px;
+  max-width: 700px;
+  margin-inline: auto;
+  background: rgba(0,0,0,0.5);
+  border: 1px solid #00ffaa33;
+  border-radius: 10px;
+  padding: 15px 20px;
+  text-align: left;
+}
+.history h3 {
+  text-align: center;
+  color: #00ffaa;
+}
+.event {
+  margin-bottom: 8px;
+  border-bottom: 1px solid #00ffaa22;
+  padding-bottom: 5px;
+}
+.positive-event { color: #00ff88; }
+.negative-event { color: #ff6666; }
+
+footer {
+  margin-top: 40px;
+  font-size: 0.9em;
+  color: #00aa88;
+}
+</style>
+</head>
+<body>
+
+<h1>🌌 SIZO AURA 🌌</h1>
+<p class="subtitle">Scrivi cosa ti è successo e scopri quanto hai guadagnato (o perso) in energia sociale.</p>
+
+<div class="input-area">
+  <input type="text" id="eventInput" placeholder="Es: la mia ragazza mi ha lasciato">
+  <button onclick="valutaEvento()">Valuta Aura</button>
+</div>
+
+<div id="result" class="aura-result" style="display:none;"></div>
+
+<div class="total-aura-box">
+  <div class="total-aura-title">✨ Aura Totale ✨</div>
+  <div id="totalAura" class="total-aura-value">0</div>
+</div>
+
+<div class="history">
+  <h3>📜 Cronologia Eventi</h3>
+  <div id="eventHistory"></div>
+</div>
+
+<footer>Creato con 💚 da Te + ChatGPT — SIZO AURA Edition</footer>
+
+<script>
+let totalAura = 0;
+
+// Parole chiave e punteggi base
+const positivePatterns = [
+  "vinto", "fatto colpo", "ragazza mi guarda", "mi sono fidanzato", "promosso", 
+  "preso a sberle", "comprato", "ottenuto", "ammirato", "successo", "vittoria", 
+  "trionfato", "fatto ridere", "aiutato", "rispettato", "bella figura", 
+  "ammirazione", "forte", "figo"
+];
+
+const negativePatterns = [
+  "lasciato", "rifiutato", "perso", "fallito", "caduto", "inciampato", "picchiato", 
+  "umiliato", "figuraccia", "vergogna", "ridere di me", "tradito", "palo", 
+  "pianto", "deluso", "disoccupato", "mantenuto", "derubato", "preso in giro"
+];
+
+// Funzione di analisi semantica semplice
+function analizzaFrase(frase) {
+  frase = frase.toLowerCase();
+
+  let punteggio = 0;
+
+  // + rileva emozioni positive e contesti vincenti
+  for (let p of positivePatterns) {
+    if (frase.includes(p)) punteggio += Math.random() * 300000 + 10000;
+  }
+
+  // - rileva emozioni negative e fallimenti
+  for (let n of negativePatterns) {
+    if (frase.includes(n)) punteggio -= Math.random() * 300000 + 10000;
+  }
+
+  // Analisi base di sentiment (rudimentale)
+  if (frase.includes("non") && frase.includes("riuscito")) punteggio -= 100000;
+  if (frase.includes("felice") || frase.includes("contento")) punteggio += 100000;
+  if (frase.includes("triste") || frase.includes("male")) punteggio -= 100000;
+
+  if (punteggio === 0) {
+    // neutro o ambiguo → piccola fluttuazione random
+    punteggio = (Math.random() - 0.5) * 3000;
+  }
+
+  // limiti ±1M
+  return Math.max(-1000000, Math.min(1000000, Math.floor(punteggio)));
+}
+
+function valutaEvento() {
+  const input = document.getElementById("eventInput").value.trim();
+  const resultDiv = document.getElementById("result");
+  const totalDiv = document.getElementById("totalAura");
+  const history = document.getElementById("eventHistory");
+
+  if (input === "") return;
+
+  const auraChange = analizzaFrase(input);
+  totalAura += auraChange;
+
+  // Mostra risultato
+  resultDiv.style.display = "block";
+  if (auraChange > 0) {
+    resultDiv.className = "aura-result positive";
+    resultDiv.innerHTML = `🔥 +${auraChange.toLocaleString()} AURA — Energia sociale in aumento!`;
+  } else if (auraChange < 0) {
+    resultDiv.className = "aura-result negative";
+    resultDiv.innerHTML = `💀 ${auraChange.toLocaleString()} AURA — Ti sei giocato parecchia reputazione...`;
+  } else {
+    resultDiv.className = "aura-result";
+    resultDiv.innerHTML = `😐 Evento neutro, aura invariata.`;
+  }
+
+  // aggiorna totale
+  totalDiv.textContent = totalAura.toLocaleString();
+
+  // aggiorna cronologia
+  const newEvent = document.createElement("div");
+  newEvent.className = "event " + (auraChange >= 0 ? "positive-event" : "negative-event");
+  newEvent.textContent = `${input} → ${auraChange >= 0 ? "+" : ""}${auraChange.toLocaleString()} AURA`;
+  history.prepend(newEvent);
+
+  // reset input
+  document.getElementById("eventInput").value = "";
+}
+</script>
+</body>
+</html>
